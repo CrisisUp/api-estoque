@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom'
-import { Plus, Search, ArrowUpDown } from 'lucide-react'
+import { Plus, Search, ArrowUpDown, Download, Package } from 'lucide-react'
 import { useProducts, useDeleteProduct } from '@/hooks/useProducts'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { EmptyState } from '@/components/shared/EmptyState'
@@ -7,7 +7,7 @@ import { ConfirmDeleteDialog } from '@/components/shared/ConfirmDeleteDialog'
 import { ROUTES } from '@/router/routes'
 import { toast } from 'sonner'
 import { formatCurrency } from '@/lib/format'
-import { Package } from 'lucide-react'
+import { productsToCsv, downloadCsv } from '@/lib/csv'
 
 export function ProductListPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -89,13 +89,32 @@ export function ProductListPage() {
   const items = filteredItems || []
   const totalPages = data?.totalPages || 0
 
+  const handleExportCsv = () => {
+    downloadCsv(`produtos-${new Date().toISOString().slice(0, 10)}.csv`, productsToCsv(items))
+    toast.success(`Exportado ${items.length} produtos`)
+  }
+
   return (
     <div>
-      <PageHeader title="Produtos" description={data ? `${data.total} produtos` : undefined} action={
-        <Link to={ROUTES.PRODUCT_NEW} className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
-          <Plus className="h-4 w-4" /> Novo Produto
-        </Link>
-      } />
+      <PageHeader
+        title="Produtos"
+        description={data ? `${data.total} produtos` : undefined}
+        action={
+          <div className="flex gap-2">
+            <button
+              onClick={handleExportCsv}
+              disabled={items.length === 0}
+              className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-3 py-2 text-sm font-medium hover:bg-accent disabled:opacity-50"
+              title="Exportar produtos para CSV"
+            >
+              <Download className="h-4 w-4" /> Exportar CSV
+            </button>
+            <Link to={ROUTES.PRODUCT_NEW} className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+              <Plus className="h-4 w-4" /> Novo Produto
+            </Link>
+          </div>
+        }
+      />
 
       {/* Search */}
       <div className="relative mb-4">

@@ -1,7 +1,7 @@
-feat(frontend): tela de registro de usuario
+feat(frontend): exportar produtos para CSV
 
-- Nova pagina /register com validacao Zod
-- Confirmacao de senha (refine)
-- Link "Criar conta" na pagina de login
-- Tratamento de 409 (usuario ja existe)
-- Redireciona para login apos sucesso
+- Cria lib/csv.ts com productsToCsv e downloadCsv
+- Botao "Exportar CSV" na lista de produtos
+- Preco em formato brasileiro (199,90)
+- BOM UTF-8 para acentos corretos no Excel
+- Toast com quantidade exportada

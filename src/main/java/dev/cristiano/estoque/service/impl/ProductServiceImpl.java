@@ -10,6 +10,7 @@ import dev.cristiano.estoque.domain.MovementType;
 import dev.cristiano.estoque.domain.Product;
 import dev.cristiano.estoque.domain.Supplier;
 import dev.cristiano.estoque.exception.CategoryNotFoundException;
+import dev.cristiano.estoque.exception.InsufficientStockException;
 import dev.cristiano.estoque.exception.ProductNotFoundException;
 import dev.cristiano.estoque.exception.SkuAlreadyExistsException;
 import dev.cristiano.estoque.exception.SupplierNotFoundException;
@@ -119,6 +120,14 @@ public class ProductServiceImpl implements ProductService {
         }
 
         int oldQuantity = product.getQuantity();
+        int delta = command.quantity() - oldQuantity;
+
+        // Defesa em profundidade: nunca permitir saldo negativo na redução
+        // (espelha a regra de negócio do MovementServiceImpl.create)
+        if (delta < 0 && command.quantity() < 0) {
+            throw new InsufficientStockException();
+        }
+
         product.setName(command.name());
         product.setDescription(command.description());
         product.setSku(command.sku());
@@ -130,7 +139,6 @@ public class ProductServiceImpl implements ProductService {
         product = productRepository.save(product);
 
         // Auditoria: se a quantidade mudou, registra a movimentação correspondente
-        int delta = command.quantity() - oldQuantity;
         if (delta != 0) {
             Movement movement = new Movement();
             movement.setProduct(product);

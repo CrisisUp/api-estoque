@@ -11,6 +11,7 @@ import dev.cristiano.estoque.domain.MovementType;
 import dev.cristiano.estoque.domain.Product;
 import dev.cristiano.estoque.domain.Supplier;
 import dev.cristiano.estoque.exception.CategoryNotFoundException;
+import dev.cristiano.estoque.exception.InsufficientStockException;
 import dev.cristiano.estoque.exception.ProductNotFoundException;
 import dev.cristiano.estoque.exception.SkuAlreadyExistsException;
 import dev.cristiano.estoque.exception.SupplierNotFoundException;
@@ -295,6 +296,27 @@ class ProductServiceImplTest {
                 BigDecimal.valueOf(200), 10, null, null);
         service.update(id, cmd);
 
+        verify(movementRepository, never()).save(any(Movement.class));
+    }
+
+    @Test
+    void update_ShouldThrow_WhenQuantityBecomesNegative() {
+        var id = UUID.randomUUID();
+        var existing = new Product();
+        existing.setId(id);
+        existing.setName("Teclado");
+        existing.setSku("SKU-001");
+        existing.setQuantity(5);
+
+        when(productRepository.findById(id)).thenReturn(Optional.of(existing));
+        when(productRepository.findBySku("SKU-001")).thenReturn(Optional.of(existing));
+
+        var cmd = new ProductCommand("Teclado", "Desc", "SKU-001",
+                BigDecimal.valueOf(200), -1, null, null);
+        assertThrows(InsufficientStockException.class, () -> service.update(id, cmd));
+
+        // Não deve persistir nada nem criar movimentação
+        verify(productRepository, never()).save(any(Product.class));
         verify(movementRepository, never()).save(any(Movement.class));
     }
 

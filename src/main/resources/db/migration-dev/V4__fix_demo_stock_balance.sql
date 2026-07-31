@@ -35,18 +35,19 @@ SELECT '40000000-0000-0000-0000-000000000017', p.id, 'ENTRY', 4, 'Compra inicial
 FROM products p WHERE p.sku = 'WEB-009'
 ON CONFLICT (id) DO NOTHING;
 
--- MON-003: estoque 8 = entrada 8 (venda 2 já registrada mantém saldo 6? não:
--- estoque declarado é 8, então venda 2 precisa ser compensada com entrada 2)
+-- MON-003: estoque 8 = entrada 8 + 2 (compensa a venda 2 já registrada)
 INSERT INTO movements (id, product_id, type, quantity, reason, created_at)
 SELECT '40000000-0000-0000-0000-000000000018', p.id, 'ENTRY', 2, 'Ajuste - correção de inventário', NOW() - INTERVAL '65 days'
 FROM products p WHERE p.sku = 'MON-003'
 ON CONFLICT (id) DO NOTHING;
 
--- Ajuste final de garantia: recalcula quantity como saldo das movimentações.
--- Em teoria já deve bater; serve de rede de segurança caso haja desvio.
+-- Rede de segurança: recalcula quantity como saldo das movimentações.
+-- Limitado aos produtos demo (prefixo 30000000-), para não afetar
+-- produtos reais em bancos dev.
 UPDATE products p
 SET quantity = COALESCE((
         SELECT SUM(CASE WHEN m.type = 'ENTRY' THEN m.quantity ELSE -m.quantity END)
         FROM movements m WHERE m.product_id = p.id
     ), 0),
-    updated_at = NOW();
+    updated_at = NOW()
+WHERE p.id::text LIKE '30000000-%';

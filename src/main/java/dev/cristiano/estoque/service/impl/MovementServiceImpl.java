@@ -11,10 +11,11 @@ import dev.cristiano.estoque.repository.ProductRepository;
 import dev.cristiano.estoque.service.MovementService;
 import dev.cristiano.estoque.service.dto.MovementCommand;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -52,18 +53,16 @@ public class MovementServiceImpl implements MovementService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<MovementResponse> findByProductId(UUID productId) {
-        return movementRepository.findByProductIdOrderByCreatedAtDesc(productId).stream()
-                .map(this::toResponse)
-                .toList();
+    public Page<MovementResponse> findByProductId(UUID productId, int page, int size) {
+        return movementRepository.findByProductId(productId, PageRequest.of(page, size))
+                .map(this::toResponse);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<MovementResponse> findAll() {
-        return movementRepository.findAll().stream()
-                .map(this::toResponse)
-                .toList();
+    public Page<MovementResponse> findAll(int page, int size) {
+        return movementRepository.findAllByOrderByCreatedAtDesc(PageRequest.of(page, size))
+                .map(this::toResponse);
     }
 
     private MovementResponse toResponse(Movement movement) {

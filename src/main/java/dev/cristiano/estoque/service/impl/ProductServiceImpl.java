@@ -5,17 +5,20 @@ import dev.cristiano.estoque.controller.dto.ProductResponse;
 import dev.cristiano.estoque.controller.dto.StockResponse;
 import dev.cristiano.estoque.controller.dto.SupplierResponse;
 import dev.cristiano.estoque.domain.Category;
+import dev.cristiano.estoque.domain.Movement;
+import dev.cristiano.estoque.domain.MovementType;
 import dev.cristiano.estoque.domain.Product;
 import dev.cristiano.estoque.domain.Supplier;
-import dev.cristiano.estoque.repository.CategoryRepository;
-import dev.cristiano.estoque.repository.ProductRepository;
-import dev.cristiano.estoque.repository.SupplierRepository;
-import dev.cristiano.estoque.service.ProductService;
-import dev.cristiano.estoque.service.dto.ProductCommand;
 import dev.cristiano.estoque.exception.CategoryNotFoundException;
 import dev.cristiano.estoque.exception.ProductNotFoundException;
 import dev.cristiano.estoque.exception.SkuAlreadyExistsException;
 import dev.cristiano.estoque.exception.SupplierNotFoundException;
+import dev.cristiano.estoque.repository.CategoryRepository;
+import dev.cristiano.estoque.repository.MovementRepository;
+import dev.cristiano.estoque.repository.ProductRepository;
+import dev.cristiano.estoque.repository.SupplierRepository;
+import dev.cristiano.estoque.service.ProductService;
+import dev.cristiano.estoque.service.dto.ProductCommand;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -23,6 +26,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -31,9 +35,12 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ProductServiceImpl implements ProductService {
 
+    private static final String ADJUSTMENT_REASON = "Ajuste via edição";
+
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
     private final SupplierRepository supplierRepository;
+    private final MovementRepository movementRepository;
 
     @Override
     @Transactional
@@ -77,9 +84,14 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<ProductResponse> findAll(int page, int size, Sort sort) {
+    public Page<ProductResponse> findAll(int page, int size, Sort sort, String search) {
         Pageable pageable = PageRequest.of(page, size, sort);
-        Page<Product> products = productRepository.findAll(pageable);
+        Page<Product> products;
+        if (StringUtils.hasText(search)) {
+            products = productRepository.findByNameContainingIgnoreCaseOrSkuContainingIgnoreCase(search, search, pageable);
+        } else {
+            products = productRepository.findAll(pageable);
+        }
         return products.map(this::toResponse);
     }
 
@@ -106,6 +118,7 @@ public class ProductServiceImpl implements ProductService {
                     .orElseThrow(SupplierNotFoundException::new);
         }
 
+        int oldQuantity = product.getQuantity();
         product.setName(command.name());
         product.setDescription(command.description());
         product.setSku(command.sku());
@@ -115,6 +128,18 @@ public class ProductServiceImpl implements ProductService {
         product.setSupplier(supplier);
 
         product = productRepository.save(product);
+
+        // Auditoria: se a quantidade mudou, registra a movimentação correspondente
+        int delta = command.quantity() - oldQuantity;
+        if (delta != 0) {
+            Movement movement = new Movement();
+            movement.setProduct(product);
+            movement.setType(delta > 0 ? MovementType.ENTRY : MovementType.EXIT);
+            movement.setQuantity(Math.abs(delta));
+            movement.setReason(ADJUSTMENT_REASON);
+            movementRepository.save(movement);
+        }
+
         return toResponse(product);
     }
 

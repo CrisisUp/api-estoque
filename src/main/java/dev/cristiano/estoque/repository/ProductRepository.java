@@ -27,6 +27,10 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     @EntityGraph(attributePaths = {"category", "supplier"})
     Page<Product> findAll(Pageable pageable);
 
+    /** Busca por nome ou SKU (case-insensitive), paginada e com categoria/fornecedor. */
+    @EntityGraph(attributePaths = {"category", "supplier"})
+    Page<Product> findByNameContainingIgnoreCaseOrSkuContainingIgnoreCase(String name, String sku, Pageable pageable);
+
     @EntityGraph(attributePaths = {"category", "supplier"})
     Optional<Product> findById(UUID id);
 }

@@ -94,7 +94,46 @@ Swagger: [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-u
 
 ---
 
-## Endpoints
+## 🐳 Rodando com Docker (recomendado)
+
+A imagem pública está no Docker Hub: **`dockercris01/api-estoque`**.
+
+> O `docker-compose.yml` do repositório já sobe **Postgres + app** com dados de demonstração e usuário `admin`/`admin` — sem precisar instalar Java, Maven, Node ou PostgreSQL.
+
+```bash
+# 1. (Windows) definir a chave JWT — obrigatória, mínimo 32 caracteres
+set JWT_SECRET=sua-chave-secreta-com-mais-de-32-caracteres
+
+# 2. Subir o sistema completo
+docker compose up
+
+# 3. Acessar
+#    http://localhost:8080            (API / Swagger)
+#    http://localhost:5173            (frontend, se rodar com npm run dev)
+```
+
+**Dados demo** (criados automaticamente): 4 categorias, 4 fornecedores, 10 produtos e 18 movimentações — perfeito para explorar o sistema.
+
+### Build local (desenvolvedores)
+
+Para buildar a imagem a partir do código fonte:
+
+```bash
+docker compose -f docker-compose.build.yml build
+docker compose -f docker-compose.build.yml up
+```
+
+### Publicar a imagem no Docker Hub
+
+```bash
+docker login
+docker tag dockercris01/api-estoque:latest dockercris01/api-estoque:latest
+docker push dockercris01/api-estoque:latest
+```
+
+---
+
+## Executando (modo desenvolvimento)
 
 ### Autenticação
 

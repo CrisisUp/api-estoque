@@ -6,13 +6,17 @@ import static org.mockito.Mockito.*;
 
 import dev.cristiano.estoque.controller.dto.ProductResponse;
 import dev.cristiano.estoque.domain.Category;
+import dev.cristiano.estoque.domain.Movement;
+import dev.cristiano.estoque.domain.MovementType;
 import dev.cristiano.estoque.domain.Product;
 import dev.cristiano.estoque.domain.Supplier;
 import dev.cristiano.estoque.exception.CategoryNotFoundException;
+import dev.cristiano.estoque.exception.InsufficientStockException;
 import dev.cristiano.estoque.exception.ProductNotFoundException;
 import dev.cristiano.estoque.exception.SkuAlreadyExistsException;
 import dev.cristiano.estoque.exception.SupplierNotFoundException;
 import dev.cristiano.estoque.repository.CategoryRepository;
+import dev.cristiano.estoque.repository.MovementRepository;
 import dev.cristiano.estoque.repository.ProductRepository;
 import dev.cristiano.estoque.repository.SupplierRepository;
 import dev.cristiano.estoque.service.dto.ProductCommand;
@@ -41,6 +45,8 @@ class ProductServiceImplTest {
     private CategoryRepository categoryRepository;
     @Mock
     private SupplierRepository supplierRepository;
+    @Mock
+    private MovementRepository movementRepository;
 
     @InjectMocks
     private ProductServiceImpl service;
@@ -155,7 +161,7 @@ class ProductServiceImplTest {
 
         when(productRepository.findAll(any(PageRequest.class))).thenReturn(page);
 
-        var result = service.findAll(0, 10, Sort.by("name"));
+        var result = service.findAll(0, 10, Sort.by("name"), null);
         assertEquals(1, result.getContent().size());
         assertEquals("Teclado", result.getContent().get(0).name());
     }
@@ -171,6 +177,11 @@ class ProductServiceImplTest {
         when(productRepository.findById(id)).thenReturn(Optional.of(existing));
         when(productRepository.findBySku("SKU-002")).thenReturn(Optional.empty());
         when(productRepository.save(any(Product.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(movementRepository.save(any(Movement.class))).thenAnswer(inv -> {
+            Movement m = inv.getArgument(0);
+            m.setId(UUID.randomUUID());
+            return m;
+        });
 
         var cmd = new ProductCommand("Teclado Mecânico", "Desc nova", "SKU-002",
                 BigDecimal.valueOf(200), 15, null, null);
@@ -178,6 +189,9 @@ class ProductServiceImplTest {
 
         assertEquals("Teclado Mecânico", response.name());
         assertEquals("SKU-002", response.sku());
+        // quantity 0 -> 15: registra ENTRY de ajuste
+        verify(movementRepository).save(argThat(m ->
+                m.getType() == MovementType.ENTRY && m.getQuantity() == 15));
     }
 
     @Test
@@ -242,7 +256,93 @@ class ProductServiceImplTest {
 
         when(productRepository.findAll(any(PageRequest.class))).thenReturn(page);
 
-        var result = service.findAll(0, 10, Sort.by("name"));
+        var result = service.findAll(0, 10, Sort.by("name"), null);
         assertEquals(1, result.getTotalElements());
+    }
+
+    @Test
+    void findAll_WithSearch_ShouldUseRepositorySearch() {
+        var product = new Product();
+        product.setId(UUID.randomUUID());
+        product.setName("Teclado Mecânico");
+        product.setSku("SKU-001");
+        product.setPrice(BigDecimal.TEN);
+        product.setQuantity(5);
+        Page<Product> page = new PageImpl<>(List.of(product));
+
+        when(productRepository.findByNameContainingIgnoreCaseOrSkuContainingIgnoreCase(
+                eq("teclado"), eq("teclado"), any(PageRequest.class))).thenReturn(page);
+
+        var result = service.findAll(0, 10, Sort.by("name"), "teclado");
+        assertEquals(1, result.getContent().size());
+        assertEquals("Teclado Mecânico", result.getContent().get(0).name());
+        verify(productRepository, never()).findAll(any(PageRequest.class));
+    }
+
+    @Test
+    void update_WithoutQuantityChange_ShouldNotCreateMovement() {
+        var id = UUID.randomUUID();
+        var existing = new Product();
+        existing.setId(id);
+        existing.setName("Teclado");
+        existing.setSku("SKU-001");
+        existing.setQuantity(10);
+
+        when(productRepository.findById(id)).thenReturn(Optional.of(existing));
+        when(productRepository.findBySku("SKU-001")).thenReturn(Optional.of(existing));
+        when(productRepository.save(any(Product.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        var cmd = new ProductCommand("Teclado", "Desc", "SKU-001",
+                BigDecimal.valueOf(200), 10, null, null);
+        service.update(id, cmd);
+
+        verify(movementRepository, never()).save(any(Movement.class));
+    }
+
+    @Test
+    void update_ShouldThrow_WhenQuantityBecomesNegative() {
+        var id = UUID.randomUUID();
+        var existing = new Product();
+        existing.setId(id);
+        existing.setName("Teclado");
+        existing.setSku("SKU-001");
+        existing.setQuantity(5);
+
+        when(productRepository.findById(id)).thenReturn(Optional.of(existing));
+        when(productRepository.findBySku("SKU-001")).thenReturn(Optional.of(existing));
+
+        var cmd = new ProductCommand("Teclado", "Desc", "SKU-001",
+                BigDecimal.valueOf(200), -1, null, null);
+        assertThrows(InsufficientStockException.class, () -> service.update(id, cmd));
+
+        // Não deve persistir nada nem criar movimentação
+        verify(productRepository, never()).save(any(Product.class));
+        verify(movementRepository, never()).save(any(Movement.class));
+    }
+
+    @Test
+    void update_WithQuantityDecrease_ShouldCreateExitMovement() {
+        var id = UUID.randomUUID();
+        var existing = new Product();
+        existing.setId(id);
+        existing.setName("Teclado");
+        existing.setSku("SKU-001");
+        existing.setQuantity(10);
+
+        when(productRepository.findById(id)).thenReturn(Optional.of(existing));
+        when(productRepository.findBySku("SKU-001")).thenReturn(Optional.of(existing));
+        when(productRepository.save(any(Product.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(movementRepository.save(any(Movement.class))).thenAnswer(inv -> {
+            Movement m = inv.getArgument(0);
+            m.setId(UUID.randomUUID());
+            return m;
+        });
+
+        var cmd = new ProductCommand("Teclado", "Desc", "SKU-001",
+                BigDecimal.valueOf(200), 4, null, null);
+        service.update(id, cmd);
+
+        verify(movementRepository).save(argThat(m ->
+                m.getType() == MovementType.EXIT && m.getQuantity() == 6));
     }
 }

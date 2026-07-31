@@ -39,12 +39,13 @@ public class ProductController {
 
     @GetMapping
     public ResponseEntity<PagedResponse<ProductResponse>> findAll(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") @org.hibernate.validator.constraints.Range(max = 100) int size,
+            @RequestParam(defaultValue = "0") @org.hibernate.validator.constraints.Range(min = 0) int page,
+            @RequestParam(defaultValue = "10") @org.hibernate.validator.constraints.Range(min = 1, max = 100) int size,
             @RequestParam(defaultValue = "name") String sort,
-            @RequestParam(defaultValue = "asc") String dir) {
+            @RequestParam(defaultValue = "asc") String dir,
+            @RequestParam(required = false) String search) {
         var direction = dir.equalsIgnoreCase("desc") ? Sort.Direction.DESC : Sort.Direction.ASC;
-        Page<ProductResponse> productPage = service.findAll(page, size, Sort.by(direction, sort));
+        Page<ProductResponse> productPage = service.findAll(page, size, Sort.by(direction, sort), search);
         var response = new PagedResponse<>(
                 productPage.getContent(), page, size,
                 productPage.getTotalElements(), productPage.getTotalPages());

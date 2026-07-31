@@ -1,13 +1,13 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
-import type { MovementResponse, MovementRequest } from '@/types/api'
+import type { MovementResponse, MovementRequest, PagedResponse } from '@/types/api'
 
-export function useMovements(productId?: string) {
-  return useQuery<MovementResponse[]>({
-    queryKey: ['movements', { productId }],
+export function useMovements(productId?: string, page = 0, size = 20) {
+  return useQuery<PagedResponse<MovementResponse>>({
+    queryKey: ['movements', { productId, page, size }],
     queryFn: () =>
       api
-        .get('/movements', { params: productId ? { productId } : {} })
+        .get('/movements', { params: { productId: productId || undefined, page, size } })
         .then((r) => r.data),
     staleTime: 15_000,
   })

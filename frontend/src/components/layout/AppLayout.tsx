@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react'
 import { Outlet } from 'react-router-dom'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
-import { Toaster } from 'sonner'
 
 export function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -35,8 +34,6 @@ export function AppLayout() {
           <Outlet />
         </main>
       </div>
-
-      <Toaster richColors position="bottom-right" />
     </div>
   )
 }

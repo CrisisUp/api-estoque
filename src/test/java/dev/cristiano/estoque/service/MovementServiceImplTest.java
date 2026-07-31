@@ -19,6 +19,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -112,12 +116,12 @@ class MovementServiceImplTest {
         movement.setType(MovementType.ENTRY);
         movement.setQuantity(10);
 
-        when(movementRepository.findByProductIdOrderByCreatedAtDesc(productId))
-                .thenReturn(List.of(movement));
+        when(movementRepository.findByProductId(eq(productId), any(PageRequest.class)))
+                .thenReturn(new PageImpl<>(List.of(movement)));
 
-        var result = service.findByProductId(productId);
-        assertEquals(1, result.size());
-        assertEquals(10, result.get(0).quantity());
+        var result = service.findByProductId(productId, 0, 20);
+        assertEquals(1, result.getContent().size());
+        assertEquals(10, result.getContent().get(0).quantity());
     }
 
     @Test
@@ -131,10 +135,11 @@ class MovementServiceImplTest {
         movement.setType(MovementType.EXIT);
         movement.setQuantity(3);
 
-        when(movementRepository.findAll()).thenReturn(List.of(movement));
+        when(movementRepository.findAllByOrderByCreatedAtDesc(any(PageRequest.class)))
+                .thenReturn(new PageImpl<>(List.of(movement)));
 
-        var result = service.findAll();
-        assertEquals(1, result.size());
-        assertEquals(3, result.get(0).quantity());
+        var result = service.findAll(0, 20);
+        assertEquals(1, result.getContent().size());
+        assertEquals(3, result.getContent().get(0).quantity());
     }
 }

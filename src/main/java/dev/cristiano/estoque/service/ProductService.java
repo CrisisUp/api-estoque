@@ -11,7 +11,7 @@ import org.springframework.data.domain.Sort;
 public interface ProductService {
     ProductResponse create(ProductCommand command);
     ProductResponse findById(UUID id);
-    Page<ProductResponse> findAll(int page, int size, Sort sort);
+    Page<ProductResponse> findAll(int page, int size, Sort sort, String search);
     ProductResponse update(UUID id, ProductCommand command);
     void deleteById(UUID id);
     StockResponse getStock(UUID id);

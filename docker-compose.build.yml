@@ -1,0 +1,45 @@
+# docker-compose.build.yml — Para desenvolvedores: builda a imagem localmente
+#
+#   docker compose -f docker-compose.build.yml build
+#   docker compose -f docker-compose.build.yml up
+#
+# A imagem é taggeada como dockercris01/api-estoque:latest para publicação.
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: api-estoque-db-build
+    environment:
+      POSTGRES_DB: apiestoque
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata-build:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    image: dockercris01/api-estoque:latest
+    container_name: api-estoque-app-build
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/apiestoque
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET é obrigatória. Defina com uma chave de no mínimo 32 caracteres}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:3000,http://localhost:8080}
+      SERVER_PORT: 8080
+      SPRING_PROFILES_ACTIVE: dev
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata-build:

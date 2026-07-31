@@ -10,6 +10,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -41,14 +42,14 @@ class AuthIntegrationTest {
     }
 
     @Test
+    @WithMockUser(username = "admin", roles = "ADMIN")
     void shouldRegisterAndLogin() throws Exception {
-        // Register
+        // Register (ADMIN autenticado)
         mockMvc.perform(post("/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
                                 "username", "novo",
-                                "password", "senha123",
-                                "role", "ADMIN"
+                                "password", "senha123"
                         ))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.message").value("Usuário cadastrado com sucesso"));
@@ -71,6 +72,37 @@ class AuthIntegrationTest {
     }
 
     @Test
+    void shouldForbidRegisterWithoutAdmin() throws Exception {
+        mockMvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "username", "novo",
+                                "password", "senha123"
+                        ))))
+                .andExpect(status().isForbidden());
+
+        assertThat(userRepository.count()).isZero();
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = "ADMIN")
+    void shouldIgnoreClientRoleOnRegister() throws Exception {
+        // Registro cria VIEWER mesmo quando o cliente envia role ADMIN
+        mockMvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "username", "admin",
+                                "password", "senha123",
+                                "role", "ADMIN"
+                        ))))
+                .andExpect(status().isCreated());
+
+        User saved = userRepository.findByUsername("admin").orElseThrow();
+        assertThat(saved.getRole()).isEqualTo("VIEWER");
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = "ADMIN")
     void shouldRejectRegisterWithDuplicateUsername() throws Exception {
         // First register
         mockMvc.perform(post("/auth/register")

@@ -1,6 +1,6 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { loginSchema, type LoginFormData } from '@/schemas/auth.schema'
 import { ROUTES } from '@/router/routes'
@@ -90,13 +90,6 @@ export function LoginPage() {
             {loading ? 'Entrando...' : 'Entrar'}
           </button>
         </form>
-
-        <p className="mt-6 text-center text-sm text-muted-foreground">
-          Não tem uma conta?{' '}
-          <Link to={ROUTES.REGISTER} className="text-primary hover:underline">
-            Criar conta
-          </Link>
-        </p>
       </div>
     </div>
   )

@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider } from '@/context/AuthContext'
 import { router } from '@/router'
 import { ErrorBoundary } from '@/components/shared/ErrorBoundary'
+import { Toaster } from 'sonner'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -20,6 +21,8 @@ export function App() {
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <RouterProvider router={router} />
+          {/* Toaster global: cobre login, registro e páginas protegidas */}
+          <Toaster richColors position="bottom-right" />
         </AuthProvider>
       </QueryClientProvider>
     </ErrorBoundary>

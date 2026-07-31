@@ -42,12 +42,12 @@ CREATE DATABASE apiestoque;
 | `DB_URL` | `jdbc:postgresql://127.0.0.1:5433/apiestoque` | URL do banco |
 | `DB_USER` | `postgres` | Usuário do banco |
 | `DB_PASSWORD` | `postgres` | Senha do banco |
-| `JWT_SECRET` | **🔴 Obrigatória** | Chave para assinar tokens JWT (mínimo 32 caracteres) |
+| `JWT_SECRET` | **🔴 Obrigatória** | Chave para assinar tokens JWT (**mínimo 32 caracteres** — validado no startup) |
 | `JWT_ISSUER` | `api-estoque` | Emissor do token |
-| `CORS_ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:8080` | Origens permitidas (separadas por vírgula) |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,http://localhost:3000,http://localhost:8080` | Origens permitidas (separadas por vírgula) |
 | `SERVER_PORT` | `8080` | Porta da aplicação |
 
-> ⚠️ **Produção:** `JWT_SECRET` é **obrigatória**. O sistema não inicia sem ela. Use uma chave de no mínimo 32 caracteres.
+> ⚠️ **Produção:** `JWT_SECRET` é **obrigatória** e deve ter **no mínimo 32 caracteres** — a aplicação não inicia caso contrário.
 
 ### 3. `application.yaml`
 
@@ -94,13 +94,53 @@ Swagger: [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-u
 
 ---
 
-## Endpoints
+## 🐳 Rodando com Docker (recomendado)
+
+A imagem pública está no Docker Hub: **`dockercris01/api-estoque`**.
+
+> O `docker-compose.yml` do repositório já sobe **Postgres + app** com dados de demonstração e usuário `admin`/`admin` — sem precisar instalar Java, Maven, Node ou PostgreSQL.
+
+```bash
+# 1. (Windows) definir a chave JWT — obrigatória, mínimo 32 caracteres
+set JWT_SECRET=sua-chave-secreta-com-mais-de-32-caracteres
+
+# 2. Subir o sistema completo
+docker compose up
+
+# 3. Acessar
+#    http://localhost:8080            (API / Swagger)
+#    http://localhost:5173            (frontend, se rodar com npm run dev)
+```
+
+**Dados demo** (criados automaticamente): 4 categorias, 4 fornecedores, 10 produtos e 18 movimentações — perfeito para explorar o sistema.
+
+### Build local (desenvolvedores)
+
+Para buildar a imagem a partir do código fonte:
+
+```bash
+docker compose -f docker-compose.build.yml build
+docker compose -f docker-compose.build.yml up
+```
+
+### Publicar a imagem no Docker Hub
+
+```bash
+docker login
+docker tag dockercris01/api-estoque:latest dockercris01/api-estoque:latest
+docker push dockercris01/api-estoque:latest
+```
+
+---
+
+## Executando (modo desenvolvimento)
 
 ### Autenticação
 
 | Método | Rota | Descrição | Auth |
 |--------|------|-----------|------|
-| `POST` | `/auth/login` | Login — retorna JWT | ❌ |
+| `POST` | `/auth/login` | Login — retorna JWT (com rate limiting: 5 tentativas / 15 min por IP+usuário) | ❌ |
+| `POST` | `/auth/register` | Criar usuário (nasce como **VIEWER**) | ✅ ADMIN |
 
 ```bash
 curl -X POST http://localhost:8080/auth/login \
@@ -108,8 +148,9 @@ curl -X POST http://localhost:8080/auth/login \
   -d '{"username":"admin","password":"admin"}'
 ```
 
-> ℹ️ **Desenvolvimento:** usuário `admin` / senha `admin`.
-> **Produção:** implementar `UserDetailsService` com banco de usuários.
+> ℹ️ **Desenvolvimento (profile `dev`):** usuário `admin` / senha `admin`, criado via seed do Flyway.
+> **Produção:** o seed NÃO roda — crie o usuário via `/auth/register` (apenas um ADMIN existente pode criar usuários) ou insira diretamente no banco.
+> 🔒 O registro ignora o campo `role` do cliente: **todo novo usuário nasce como VIEWER** (somente leitura). Promoção a ADMIN é manual.
 
 ---
 
@@ -117,11 +158,11 @@ curl -X POST http://localhost:8080/auth/login \
 
 | Método | Rota | Descrição | Auth |
 |--------|------|-----------|------|
-| `GET` | `/products` | Listar produtos (paginado) | ❌ |
+| `GET` | `/products` | Listar produtos (paginado, `?search=` filtra por nome/SKU) | ❌ |
 | `GET` | `/products/{id}` | Buscar por ID | ❌ |
 | `GET` | `/products/{id}/stock` | Consultar estoque | ❌ |
 | `POST` | `/products` | Criar produto | ✅ |
-| `PUT` | `/products/{id}` | Atualizar produto | ✅ |
+| `PUT` | `/products/{id}` | Atualizar produto (mudança de quantidade gera movimentação de ajuste) | ✅ |
 | `DELETE` | `/products/{id}` | Excluir produto | ✅ |
 
 ```bash
@@ -181,7 +222,7 @@ curl -X POST http://localhost:8080/suppliers \
 
 | Método | Rota | Descrição | Auth |
 |--------|------|-----------|------|
-| `GET` | `/movements` | Listar movimentações (filtro opcional `?productId=`) | ❌ |
+| `GET` | `/movements` | Listar movimentações paginadas (filtro `?productId=`, `?page=`, `?size=`) | ❌ |
 | `POST` | `/movements` | Criar movimentação (ENTRY / EXIT) | ✅ |
 
 ```bash
@@ -209,11 +250,13 @@ curl -X POST http://localhost:8080/movements \
 | `200 OK` | Sucesso |
 | `201 Created` | Recurso criado |
 | `204 No Content` | Recurso excluído |
-| `400 Bad Request` | Validação falhou / estoque insuficiente |
-| `401 Unauthorized` | Token ausente ou inválido |
+| `400 Bad Request` | Validação falhou / estoque insuficiente / JSON malformado / parâmetro inválido |
+| `401 Unauthorized` | Credenciais inválidas |
+| `403 Forbidden` | Sem permissão (ex.: registro sem ADMIN, escrita com VIEWER) |
 | `404 Not Found` | Recurso não encontrado |
-| `409 Conflict` | Registro duplicado (SKU, CNPJ) |
-| `500 Internal Server Error` | Erro inesperado |
+| `409 Conflict` | Registro duplicado (SKU, CNPJ) / lock otimista |
+| `429 Too Many Requests` | Rate limit de login excedido |
+| `500 Internal Server Error` | Erro inesperado (logado) |
 
 Resposta de erro padrão:
 
@@ -250,19 +293,22 @@ src/main/java/dev/cristiano/estoque/
 ./mvnw test
 ```
 
-**16 testes** — 5 classes de teste:
-- `CategoryControllerTest` — CRUD categorias
-- `MovementControllerTest` — listagem movimentações
-- `ProductControllerTest` — CRUD produtos + estoque
-- `SupplierControllerTest` — CRUD fornecedores
-- `CategoryServiceImplTest` — service de categorias
+**100 testes** — 16 classes de teste (unit + integração SpringBootTest + H2):
+- Controllers (Auth, Product, Category, Supplier, Movement) — CRUD, validação, rate limit, autorização
+- Services (Product, Category, Supplier, Movement) — regras de negócio, ajuste automático de estoque
+- Integração (Auth, Movement, Product) — fluxos reais com H2 em modo PostgreSQL
+- `CNPJValidatorTest` — validação de CNPJ
+- `GlobalExceptionHandlerTest` — mapeamento de erros HTTP
 
 ---
 
 ## Produção — Checklist
 
-- [x] `UserDetailsService` com banco de usuários (JPA + Flyway seed)
-- [x] `JWT_SECRET` como variável de ambiente obrigatória
+- [x] `UserDetailsService` com banco de usuários (JPA + seed admin apenas no profile `dev`)
+- [x] `JWT_SECRET` como variável de ambiente obrigatória (valida ≥32 caracteres)
+- [x] `/auth/register` protegido: apenas ADMIN cria usuários, e todo novo usuário nasce VIEWER
+- [x] Rate limiting no login (5 tentativas / 15 min por IP+usuário)
+- [x] `/actuator/**` protegido (apenas `health` e `info` públicos)
 - [x] CORS restrito: configurado via `cors.allowed-origins`
 - [x] `spring.jpa.show-sql: false` (perfil prod)
 - [x] Flyway migrações (em vez de `ddl-auto: update`)

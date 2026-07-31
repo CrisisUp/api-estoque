@@ -1,5 +1,16 @@
 # API Estoque
 
+<p align="center">
+  <a href="https://hub.docker.com/r/dockercris01/api-estoque">
+    <img src="https://img.shields.io/docker/pulls/dockercris01/api-estoque?label=Docker%20Pulls" alt="Docker Pulls" />
+    <img src="https://img.shields.io/docker/stars/dockercris01/api-estoque" alt="Docker Stars" />
+    <img src="https://img.shields.io/docker/image-size/dockercris01/api-estoque/latest?label=Image%20Size" alt="Docker Image Size" />
+  </a>
+  <a href="https://github.com/CrisisUp/api-estoque">
+    <img src="https://img.shields.io/github/last-commit/CrisisUp/api-estoque" alt="Último commit" />
+  </a>
+</p>
+
 Sistema de controle de estoque com gerenciamento de produtos, categorias, fornecedores e movimentações.
 
 ## Stack

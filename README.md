@@ -109,6 +109,11 @@ Swagger: [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-u
 
 A imagem pública está no Docker Hub: **`dockercris01/api-estoque`**.
 
+| Tag | Descrição |
+|-----|-----------|
+| `latest` | Última versão estável |
+| `v1.0.0` | Release 1.0.0 |
+
 > O `docker-compose.yml` do repositório já sobe **Postgres + app** com dados de demonstração e usuário `admin`/`admin` — sem precisar instalar Java, Maven, Node ou PostgreSQL.
 
 ```bash

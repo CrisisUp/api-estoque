@@ -1,7 +1,8 @@
-feat(frontend): exportar produtos para CSV
+test(backend): testes de integracao com SpringBootTest + H2
 
-- Cria lib/csv.ts com productsToCsv e downloadCsv
-- Botao "Exportar CSV" na lista de produtos
-- Preco em formato brasileiro (199,90)
-- BOM UTF-8 para acentos corretos no Excel
-- Toast com quantidade exportada
+- application-test.yaml: H2 em modo PostgreSQL, Flyway desabilitado
+- AuthIntegrationTest: registro, login, 409 duplicado, senha errada
+- MovementIntegrationTest: ENTRY/EXIT/insuficiente/acumulo com banco real
+- ProductControllerIntegrationTest: CRUD, 409 SKU, 404, autorizacao
+- Uso de @WithMockUser para testes de role (ADMIN/VIEWER/anonimo)
+- Total: 77 testes passando (64 unitarios + 13 integracao)

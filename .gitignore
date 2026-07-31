@@ -22,6 +22,7 @@ target/
 node_modules/
 frontend/dist/
 frontend/.env
+*.tsbuildinfo
 
 # === SO ===
 .DS_Store

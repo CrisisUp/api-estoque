@@ -7,6 +7,7 @@ interface ProductListParams {
   size?: number
   sort?: string
   dir?: string
+  search?: string
 }
 
 export function useProducts(params: ProductListParams) {

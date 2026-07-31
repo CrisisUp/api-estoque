@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { useSuppliers, useDeleteSupplier } from '@/hooks/useSuppliers'
+import { useCanEdit } from '@/hooks/usePermissions'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { ConfirmDeleteDialog } from '@/components/shared/ConfirmDeleteDialog'
@@ -17,6 +18,7 @@ function formatCnpj(cnpj: string): string {
 export function SupplierListPage() {
   const { data: suppliers, isLoading, error } = useSuppliers()
   const deleteSupplier = useDeleteSupplier()
+  const canEdit = useCanEdit()
 
   const handleDelete = async (id: string) => {
     try {
@@ -31,9 +33,9 @@ export function SupplierListPage() {
     return (
       <div>
         <PageHeader title="Fornecedores" action={
-          <Link to={ROUTES.SUPPLIER_NEW} className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+          canEdit ? <Link to={ROUTES.SUPPLIER_NEW} className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
             <Plus className="h-4 w-4" /> Novo Fornecedor
-          </Link>
+          </Link> : undefined
         } />
         <div className="space-y-2">
           {[1, 2, 3].map((i) => <div key={i} className="h-12 animate-pulse rounded-md bg-muted" />)}
@@ -57,9 +59,9 @@ export function SupplierListPage() {
     return (
       <div>
         <PageHeader title="Fornecedores" action={
-          <Link to={ROUTES.SUPPLIER_NEW} className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+          canEdit ? <Link to={ROUTES.SUPPLIER_NEW} className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
             <Plus className="h-4 w-4" /> Novo Fornecedor
-          </Link>
+          </Link> : undefined
         } />
         <EmptyState icon={Building2} title="Nenhum fornecedor" description="Cadastre fornecedores para associar aos produtos." />
       </div>
@@ -69,9 +71,9 @@ export function SupplierListPage() {
   return (
     <div>
       <PageHeader title="Fornecedores" description={`${suppliers.length} fornecedores`} action={
-        <Link to={ROUTES.SUPPLIER_NEW} className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+        canEdit ? <Link to={ROUTES.SUPPLIER_NEW} className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
           <Plus className="h-4 w-4" /> Novo Fornecedor
-        </Link>
+        </Link> : undefined
       } />
 
       <div className="overflow-x-auto rounded-lg border">
@@ -94,13 +96,17 @@ export function SupplierListPage() {
                 <td className="px-4 py-3 text-sm text-muted-foreground hidden md:table-cell">{sup.email || '—'}</td>
                 <td className="px-4 py-3 text-right">
                   <div className="flex items-center justify-end gap-3">
-                    <Link to={ROUTES.SUPPLIER_EDIT.replace(':id', sup.id)} className="text-sm text-primary hover:underline">
-                      Editar
-                    </Link>
-                    <ConfirmDeleteDialog
-                      description={`Tem certeza que deseja excluir o fornecedor "${sup.name}"?`}
-                      onConfirm={() => handleDelete(sup.id)}
-                    />
+                    {canEdit && (
+                      <>
+                        <Link to={ROUTES.SUPPLIER_EDIT.replace(':id', sup.id)} className="text-sm text-primary hover:underline">
+                          Editar
+                        </Link>
+                        <ConfirmDeleteDialog
+                          description={`Tem certeza que deseja excluir o fornecedor "${sup.name}"?`}
+                          onConfirm={() => handleDelete(sup.id)}
+                        />
+                      </>
+                    )}
                   </div>
                 </td>
               </tr>

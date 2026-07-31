@@ -18,16 +18,17 @@ const typeColors: Record<MovementType, string> = {
 export function DashboardPage() {
   const { data: productsPage } = useProducts({ page: 0, size: 100 })
   const { data: suppliers } = useSuppliers()
-  const { data: movements } = useMovements()
+  const { data: movementsPage } = useMovements(undefined, 0, 20)
 
   const products = productsPage?.items || []
   const lowStockProducts = products.filter((p) => p.quantity <= 5)
   const totalProducts = productsPage?.total || products.length
-  const recentMovements = (movements || []).slice(0, 5)
+  const movements = movementsPage?.items || []
+  const recentMovements = movements.slice(0, 5)
 
   const today = new Date()
   today.setHours(0, 0, 0, 0)
-  const todayMovements = (movements || []).filter(
+  const todayMovements = movements.filter(
     (m) => new Date(m.createdAt) >= today
   ).length
 

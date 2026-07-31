@@ -1,6 +1,7 @@
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Edit, Package, ShoppingCart } from 'lucide-react'
 import { useProduct, useProductStock } from '@/hooks/useProducts'
+import { useCanEdit } from '@/hooks/usePermissions'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { ROUTES } from '@/router/routes'
 import { formatCurrency } from '@/lib/format'
@@ -10,6 +11,7 @@ export function ProductDetailPage() {
   const navigate = useNavigate()
   const { data: product, isLoading, error } = useProduct(id || '')
   const { data: stock } = useProductStock(id || '')
+  const canEdit = useCanEdit()
 
   if (isLoading) {
     return (
@@ -49,12 +51,14 @@ export function ProductDetailPage() {
             >
               <ShoppingCart className="h-4 w-4" /> Movimentações
             </Link>
-            <Link
-              to={ROUTES.PRODUCT_EDIT.replace(':id', product.id)}
-              className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-            >
-              <Edit className="h-4 w-4" /> Editar
-            </Link>
+            {canEdit && (
+              <Link
+                to={ROUTES.PRODUCT_EDIT.replace(':id', product.id)}
+                className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+              >
+                <Edit className="h-4 w-4" /> Editar
+              </Link>
+            )}
           </div>
         }
       />

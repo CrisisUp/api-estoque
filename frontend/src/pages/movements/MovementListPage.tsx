@@ -2,6 +2,7 @@ import { useSearchParams, Link } from 'react-router-dom'
 import { Plus, ArrowLeftRight } from 'lucide-react'
 import { useMovements } from '@/hooks/useMovements'
 import { useProducts } from '@/hooks/useProducts'
+import { useCanEdit } from '@/hooks/usePermissions'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { ROUTES } from '@/router/routes'
@@ -16,8 +17,9 @@ const typeColors: Record<MovementType, string> = {
 export function MovementListPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const productId = searchParams.get('productId') || undefined
+  const canEdit = useCanEdit()
 
-  const { data: movements, isLoading: loadingMovements } = useMovements(productId)
+  const { data: movementsPage, isLoading: loadingMovements } = useMovements(productId)
   const { data: productsData } = useProducts({ page: 0, size: 100 })
 
   const formatDate = (date: string) =>
@@ -27,9 +29,9 @@ export function MovementListPage() {
     return (
       <div>
         <PageHeader title="Movimentações" action={
-          <Link to={ROUTES.MOVEMENT_NEW} className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+          canEdit ? <Link to={ROUTES.MOVEMENT_NEW} className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
             <Plus className="h-4 w-4" /> Nova Movimentação
-          </Link>
+          </Link> : undefined
         } />
         <div className="space-y-2">
           {[1, 2, 3].map((i) => <div key={i} className="h-12 animate-pulse rounded-md bg-muted" />)}
@@ -38,7 +40,7 @@ export function MovementListPage() {
     )
   }
 
-  const items = movements || []
+  const items = movementsPage?.items || []
   const products = productsData?.items || []
 
   const productMap = new Map(products.map((p) => [p.id, p.name]))
@@ -46,9 +48,9 @@ export function MovementListPage() {
   return (
     <div>
       <PageHeader title="Movimentações" description={productId ? `Filtradas por produto` : `${items.length} movimentações`} action={
-        <Link to={ROUTES.MOVEMENT_NEW} className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+        canEdit ? <Link to={ROUTES.MOVEMENT_NEW} className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
           <Plus className="h-4 w-4" /> Nova Movimentação
-        </Link>
+        </Link> : undefined
       } />
 
       {/* Product filter */}
@@ -72,7 +74,7 @@ export function MovementListPage() {
 
       {items.length === 0 ? (
         <EmptyState icon={ArrowLeftRight} title="Nenhuma movimentação" description={productId ? 'Este produto não possui movimentações.' : 'Registre a primeira movimentação.'} action={
-          !productId ? <Link to={ROUTES.MOVEMENT_NEW} className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+          !productId && canEdit ? <Link to={ROUTES.MOVEMENT_NEW} className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
             <Plus className="h-4 w-4" /> Nova Movimentação
           </Link> : undefined
         } />

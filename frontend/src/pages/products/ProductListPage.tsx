@@ -1,6 +1,8 @@
 import { Link, useSearchParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
 import { Plus, Search, ArrowUpDown, Download, Package } from 'lucide-react'
 import { useProducts, useDeleteProduct } from '@/hooks/useProducts'
+import { useCanEdit } from '@/hooks/usePermissions'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { ConfirmDeleteDialog } from '@/components/shared/ConfirmDeleteDialog'
@@ -11,23 +13,12 @@ import { productsToCsv, downloadCsv } from '@/lib/csv'
 
 export function ProductListPage() {
   const [searchParams, setSearchParams] = useSearchParams()
+  const canEdit = useCanEdit()
   const page = parseInt(searchParams.get('page') || '0')
   const size = parseInt(searchParams.get('size') || '10')
   const sort = searchParams.get('sort') || 'name'
   const dir = searchParams.get('dir') || 'asc'
   const search = searchParams.get('search') || ''
-
-  const { data, isLoading, error } = useProducts({ page, size, sort, dir })
-  const deleteProduct = useDeleteProduct()
-
-  const handleDelete = async (id: string) => {
-    try {
-      await deleteProduct.mutateAsync(id)
-      toast.success('Produto excluído com sucesso')
-    } catch (err: any) {
-      toast.error(err?.response?.data?.error || 'Erro ao excluir produto')
-    }
-  }
 
   const updateParam = (key: string, value: string) => {
     const params = new URLSearchParams(searchParams)
@@ -37,6 +28,28 @@ export function ProductListPage() {
       if (key !== 'search') params.set('page', '0')
     }
     setSearchParams(params)
+  }
+
+  // Debounce: atualiza a URL apenas após 300ms sem digitação
+  const [searchInput, setSearchInput] = useState(search)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      updateParam('search', searchInput)
+    }, 300)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchInput])
+
+  const { data, isLoading, error } = useProducts({ page, size, sort, dir, search })
+  const deleteProduct = useDeleteProduct()
+
+  const handleDelete = async (id: string) => {
+    try {
+      await deleteProduct.mutateAsync(id)
+      toast.success('Produto excluído com sucesso')
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error || 'Erro ao excluir produto')
+    }
   }
 
   const toggleSort = (field: string) => {
@@ -53,20 +66,13 @@ export function ProductListPage() {
 
   const formatPrice = formatCurrency
 
-  // Local search filter
-  const filteredItems = data?.items?.filter((p) => {
-    if (!search) return true
-    const q = search.toLowerCase()
-    return p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)
-  })
-
   if (isLoading) {
     return (
       <div>
         <PageHeader title="Produtos" action={
-          <Link to={ROUTES.PRODUCT_NEW} className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+          canEdit ? <Link to={ROUTES.PRODUCT_NEW} className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
             <Plus className="h-4 w-4" /> Novo Produto
-          </Link>
+          </Link> : undefined
         } />
         <div className="space-y-2">
           {[1, 2, 3, 4, 5].map((i) => <div key={i} className="h-12 animate-pulse rounded-md bg-muted" />)}
@@ -86,7 +92,7 @@ export function ProductListPage() {
     )
   }
 
-  const items = filteredItems || []
+  const items = data?.items || []
   const totalPages = data?.totalPages || 0
 
   const handleExportCsv = () => {
@@ -109,9 +115,11 @@ export function ProductListPage() {
             >
               <Download className="h-4 w-4" /> Exportar CSV
             </button>
-            <Link to={ROUTES.PRODUCT_NEW} className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
-              <Plus className="h-4 w-4" /> Novo Produto
-            </Link>
+            {canEdit && (
+              <Link to={ROUTES.PRODUCT_NEW} className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+                <Plus className="h-4 w-4" /> Novo Produto
+              </Link>
+            )}
           </div>
         }
       />
@@ -122,15 +130,15 @@ export function ProductListPage() {
         <input
           type="text"
           placeholder="Buscar por nome ou SKU..."
-          value={search}
-          onChange={(e) => updateParam('search', e.target.value)}
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
           className="w-full max-w-sm rounded-md border border-input bg-background pl-10 pr-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring"
         />
       </div>
 
       {items.length === 0 ? (
         <EmptyState icon={Package} title="Nenhum produto encontrado" description={search ? 'Tente outros termos de busca.' : 'Cadastre seu primeiro produto.'} action={
-          !search ? <Link to={ROUTES.PRODUCT_NEW} className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+          !search && canEdit ? <Link to={ROUTES.PRODUCT_NEW} className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
             <Plus className="h-4 w-4" /> Novo Produto
           </Link> : undefined
         } />
@@ -176,13 +184,17 @@ export function ProductListPage() {
                         <Link to={ROUTES.PRODUCT_DETAIL.replace(':id', product.id)} className="text-sm text-primary hover:underline">
                           Detalhes
                         </Link>
-                        <Link to={ROUTES.PRODUCT_EDIT.replace(':id', product.id)} className="text-sm text-primary hover:underline">
-                          Editar
-                        </Link>
-                        <ConfirmDeleteDialog
-                          description={`Tem certeza que deseja excluir "${product.name}"?`}
-                          onConfirm={() => handleDelete(product.id)}
-                        />
+                        {canEdit && (
+                          <>
+                            <Link to={ROUTES.PRODUCT_EDIT.replace(':id', product.id)} className="text-sm text-primary hover:underline">
+                              Editar
+                            </Link>
+                            <ConfirmDeleteDialog
+                              description={`Tem certeza que deseja excluir "${product.name}"?`}
+                              onConfirm={() => handleDelete(product.id)}
+                            />
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>

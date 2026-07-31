@@ -6,7 +6,7 @@ Sistema de controle de estoque com gerenciamento de produtos, categorias, fornec
 
 | Tecnologia | Versão |
 |------------|--------|
-| Java | 21 |
+| Java | 25 |
 | Spring Boot | 4.0.6 |
 | Spring Security | JWT (Auth0 java-jwt 4.5) |
 | Spring Data JPA | Hibernate |
@@ -19,7 +19,7 @@ Sistema de controle de estoque com gerenciamento de produtos, categorias, fornec
 
 ## Pré-requisitos
 
-- **Java 21+**
+- **Java 25+**
 - **Maven** (ou usar o wrapper `./mvnw`)
 - **PostgreSQL** rodando
 

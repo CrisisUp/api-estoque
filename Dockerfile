@@ -1,5 +1,5 @@
 # ---- Build stage ----
-FROM eclipse-temurin:21-jdk-alpine AS builder
+FROM eclipse-temurin:25-jdk-alpine AS builder
 
 # Instalar Maven (mvnw tem CRLF do Windows e não funciona no Alpine)
 RUN apk add --no-cache maven
@@ -17,7 +17,7 @@ COPY src src
 RUN mvn package -DskipTests -q
 
 # ---- Runtime stage ----
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 
 WORKDIR /app
 

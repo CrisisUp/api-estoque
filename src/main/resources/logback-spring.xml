@@ -19,7 +19,7 @@
     </springProfile>
 
     <!-- 开发环境：控制台彩色日志 -->
-    <springProfile name="dev,default">
+    <springProfile name="dev,default,test">
         <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
         <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
         <root level="INFO">

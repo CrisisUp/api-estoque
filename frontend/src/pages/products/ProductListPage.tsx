@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/shared/EmptyState'
 import { ConfirmDeleteDialog } from '@/components/shared/ConfirmDeleteDialog'
 import { ROUTES } from '@/router/routes'
 import { toast } from 'sonner'
+import { formatCurrency } from '@/lib/format'
 import { Package } from 'lucide-react'
 
 export function ProductListPage() {
@@ -50,8 +51,7 @@ export function ProductListPage() {
     setSearchParams(params)
   }
 
-  const formatPrice = (price: number) =>
-    new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(price)
+  const formatPrice = formatCurrency
 
   // Local search filter
   const filteredItems = data?.items?.filter((p) => {

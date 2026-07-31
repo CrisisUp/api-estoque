@@ -3,6 +3,7 @@ import { ArrowLeft, Edit, Package, ShoppingCart } from 'lucide-react'
 import { useProduct, useProductStock } from '@/hooks/useProducts'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { ROUTES } from '@/router/routes'
+import { formatCurrency } from '@/lib/format'
 
 export function ProductDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -33,8 +34,7 @@ export function ProductDetailPage() {
     )
   }
 
-  const formatPrice = (price: number) =>
-    new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(price)
+  const formatPrice = formatCurrency
 
   return (
     <div>

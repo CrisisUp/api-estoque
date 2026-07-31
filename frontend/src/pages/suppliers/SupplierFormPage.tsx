@@ -7,6 +7,7 @@ import { supplierSchema, type SupplierFormData } from '@/schemas/supplier.schema
 import { useSupplier, useCreateSupplier, useUpdateSupplier } from '@/hooks/useSuppliers'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { ROUTES } from '@/router/routes'
+import { formatCnpj, onlyDigits } from '@/lib/format'
 
 export function SupplierFormPage() {
   const { id } = useParams()
@@ -23,6 +24,7 @@ export function SupplierFormPage() {
     formState: { errors, isSubmitting },
     reset,
     setError,
+    setValue,
   } = useForm<SupplierFormData>({
     resolver: zodResolver(supplierSchema),
   })
@@ -31,7 +33,7 @@ export function SupplierFormPage() {
     if (supplier) {
       reset({
         name: supplier.name,
-        cnpj: supplier.cnpj,
+        cnpj: formatCnpj(supplier.cnpj),
         contact: supplier.contact || '',
         email: supplier.email || '',
         phone: supplier.phone || '',
@@ -41,11 +43,13 @@ export function SupplierFormPage() {
 
   const onSubmit = async (data: SupplierFormData) => {
     try {
+      // Envia apenas dígitos do CNPJ (o backend valida com ou sem máscara)
+      const payload = { ...data, cnpj: onlyDigits(data.cnpj) }
       if (isEdit) {
-        await updateSupplier.mutateAsync(data)
+        await updateSupplier.mutateAsync(payload)
         toast.success('Fornecedor atualizado com sucesso')
       } else {
-        await createSupplier.mutateAsync(data)
+        await createSupplier.mutateAsync(payload)
         toast.success('Fornecedor criado com sucesso')
       }
       navigate(ROUTES.SUPPLIERS)
@@ -82,7 +86,18 @@ export function SupplierFormPage() {
 
           <div>
             <label htmlFor="cnpj" className="block text-sm font-medium mb-1">CNPJ <span className="text-destructive">*</span></label>
-            <input id="cnpj" type="text" {...register('cnpj')} placeholder="Apenas números" className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring" />
+            <input
+              id="cnpj"
+              type="text"
+              {...register('cnpj', {
+                onChange: (e) => {
+                  setValue('cnpj', formatCnpj(e.target.value), { shouldValidate: true })
+                },
+              })}
+              placeholder="00.000.000/0000-00"
+              maxLength={18}
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring font-mono"
+            />
             {errors.cnpj && <p className="mt-1 text-xs text-destructive">{errors.cnpj.message}</p>}
           </div>
 

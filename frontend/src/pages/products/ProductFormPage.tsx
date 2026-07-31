@@ -9,6 +9,7 @@ import { useCategories } from '@/hooks/useCategories'
 import { useSuppliers } from '@/hooks/useSuppliers'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { ROUTES } from '@/router/routes'
+import { formatCurrency } from '@/lib/format'
 
 export function ProductFormPage() {
   const { id } = useParams()
@@ -104,8 +105,11 @@ export function ProductFormPage() {
               {errors.sku && <p className="mt-1 text-xs text-destructive">{errors.sku.message}</p>}
             </div>
             <div>
-              <label htmlFor="price" className="block text-sm font-medium mb-1">Preço <span className="text-destructive">*</span></label>
-              <input id="price" type="number" step="0.01" {...register('price')} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring" />
+              <label htmlFor="price" className="block text-sm font-medium mb-1">Preço (R$) <span className="text-destructive">*</span></label>
+              <div className="relative">
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">R$</span>
+                <input id="price" type="number" step="0.01" min="0" {...register('price')} placeholder="0,00" className="w-full rounded-md border border-input bg-background pl-9 pr-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring" />
+              </div>
               {errors.price && <p className="mt-1 text-xs text-destructive">{errors.price.message}</p>}
             </div>
           </div>

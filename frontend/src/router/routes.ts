@@ -1,0 +1,16 @@
+export const ROUTES = {
+  LOGIN: '/login',
+  DASHBOARD: '/',
+  PRODUCTS: '/products',
+  PRODUCT_NEW: '/products/new',
+  PRODUCT_EDIT: '/products/:id/edit',
+  PRODUCT_DETAIL: '/products/:id',
+  CATEGORIES: '/categories',
+  CATEGORY_NEW: '/categories/new',
+  CATEGORY_EDIT: '/categories/:id/edit',
+  SUPPLIERS: '/suppliers',
+  SUPPLIER_NEW: '/suppliers/new',
+  SUPPLIER_EDIT: '/suppliers/:id/edit',
+  MOVEMENTS: '/movements',
+  MOVEMENT_NEW: '/movements/new',
+} as const

@@ -1,0 +1,15 @@
+feat: api-estoque completo com backend Spring Boot 4 e frontend React
+
+Backend:
+- API REST de estoque (produtos, categorias, fornecedores, movimentacoes)
+- Autenticacao JWT com BCrypt e JWT_SECRET obrigatoria via env
+- Flyway com schema versionado e seed do admin
+- Lock pessimista nas movimentacoes de estoque
+- Validacao de CNPJ com digitos verificadores
+- 64 testes unitarios
+
+Frontend:
+- React 19 + TypeScript + Vite + Tailwind + Shadcn
+- CRUD completo das 4 entidades
+- Autenticacao com protected routes
+- Dark mode, paginacao, busca, toasts
